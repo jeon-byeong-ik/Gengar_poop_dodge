@@ -114,16 +114,36 @@
     o.connect(g); g.connect(audioCtx.destination);
     o.start(t); o.stop(t+dur);
   }
+  // ---- 배경음악: 오리지널 8비트 칩튠 (게임보이 시절 포켓몬 게임풍 분위기) ----
   let bgmTimer = null, bgmStep = 0;
-  const bgmNotes = [220,277,330,277, 247,294,370,294];
+  const N = { "C2":65.41,"F2":87.31,"G2":98.00,"A2":110.00,
+    "F3":174.61,"G3":196.00,"A3":220.00,"B3":246.94,
+    "C4":261.63,"D4":293.66,"E4":329.63,"F4":349.23,"G4":392.00,"A4":440.00,"B4":493.88,
+    "C5":523.25,"D5":587.33 };
+  // 멜로디(16스텝, 4분음표) — C–G–Am–F 진행 위의 경쾌한 모험풍 라인
+  const BGM_MEL  = ["E4","G4","C5","G4", "D5","B4","D5","G4", "C5","E4","A4","C5", "A4","G4","F4",0];
+  // 베이스(마디당 2회)
+  const BGM_BASS = ["C2","C2","G2","G2","A2","A2","F2","F2"];
+  // 아르페지오(32스텝)
+  const BGM_ARP  = ["C4","E4","G4","E4","C4","E4","G4","E4",
+                    "G3","B3","D4","B3","G3","B3","D4","B3",
+                    "A3","C4","E4","C4","A3","C4","E4","C4",
+                    "F3","A3","C4","A3","F3","A3","C4","A3"];
   function startBGM(){
-    stopBGM(); if(!soundOn) return;
+    stopBGM(); if(!soundOn || !audioCtx) return;
+    const stepMs = gigaMode ? 105 : (megaMode ? 120 : 165);
     bgmTimer = setInterval(()=>{
       if(!soundOn || !audioCtx) return;
-      const fast = megaMode ? 0.16 : 0.22;
-      beep(bgmNotes[bgmStep % bgmNotes.length] * (megaMode?1.5:1), fast, "triangle", 0.05);
+      const s = bgmStep % 32;
+      const oct = (megaMode || gigaMode) ? 2 : 1;   // 메가/거다이맥스: 한 옥타브 위로 긴박하게
+      // 아르페지오 (잔잔한 사각파)
+      const an = N[BGM_ARP[s]]; if(an) beep(an*oct, 0.10, "square", 0.022);
+      // 멜로디 (4분음표마다)
+      if(s % 2 === 0){ const mn = BGM_MEL[(s/2) % 16]; if(mn && N[mn]) beep(N[mn]*oct, stepMs/1000*1.7, "square", 0.05); }
+      // 베이스 (2분음표마다, 삼각파)
+      if(s % 4 === 0){ const bn = N[BGM_BASS[Math.floor(s/4) % 8]]; if(bn) beep(bn, 0.24, "triangle", 0.085); }
       bgmStep++;
-    }, megaMode ? 200 : 320);
+    }, stepMs);
   }
   function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
 
